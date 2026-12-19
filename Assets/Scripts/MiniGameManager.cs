@@ -193,7 +193,7 @@ public class MiniGameManager : MonoBehaviour
         titlePanel.SetActive(false);
         resultText.gameObject.SetActive(false);
         introPanel.SetActive(true);
-        instructionText.text = currentGame.instruction;
+     
         inputText.text = InputLabel(currentGame.input);
         timerBar.fillAmount = 1f;
 
