@@ -1528,15 +1528,25 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MiniGameManager
   miniGames:
-  - {fileID: 8245927534302860999, guid: 94679a6eb766c4d9cb575271274995b8, type: 3}
-  - {fileID: 4237197233013225719, guid: b74aa7ad73b7f413388b2cc134a1f44c, type: 3}
-  - {fileID: 2639221664908593877, guid: 05822bfb65bb14b759f849ed47f27f60, type: 3}
+  - {fileID: 2639221664908593877, guid: 27bc30c23ce8b4a44adf8552ef3174be, type: 3}
+  - {fileID: 2639221664908593877, guid: 27bc30c23ce8b4a44adf8552ef3174be, type: 3}
+  - {fileID: 2639221664908593877, guid: 27bc30c23ce8b4a44adf8552ef3174be, type: 3}
+  - {fileID: 2639221664908593877, guid: 27bc30c23ce8b4a44adf8552ef3174be, type: 3}
   - {fileID: 2639221664908593877, guid: 27bc30c23ce8b4a44adf8552ef3174be, type: 3}
   lives: 3
   introTime: 1.2
   resultTime: 0.8
   speedUpPerWin: 0.05
   maxSpeed: 2
+  totalLevels: 5
+  durationShrinkPerRound: 0.08
+  minDurationFactor: 0.6
+  gunSprites:
+  - {fileID: 21300000, guid: 24db8b1e40da92c4199a81a20bf8ecfe, type: 3}
+  - {fileID: 21300000, guid: d64e92c5a43e36a4b80566aa5665abe4, type: 3}
+  - {fileID: 21300000, guid: 7b2dcaffa07fceb4d81774f15bc6ebe3, type: 3}
+  - {fileID: 21300000, guid: 91c2cdc50a9254441a87d44de8453103, type: 3}
+  - {fileID: 21300000, guid: 5fd637a59b93315408b33e692b1263c8, type: 3}
   scoreText: {fileID: 1001426417}
   livesText: {fileID: 1891478020}
   timerBar: {fileID: 2044932095}
