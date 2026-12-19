@@ -17,6 +17,7 @@ public class GunSkin : MonoBehaviour
             return;
         }
 
+        Debug.Log(gun.name);
         SpriteRenderer sr = GetComponent<SpriteRenderer>();
         if (sr != null)
         {
