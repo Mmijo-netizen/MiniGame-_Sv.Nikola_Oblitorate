@@ -247,6 +247,7 @@ GameObject:
   m_Component:
   - component: {fileID: 3789163498200470921}
   - component: {fileID: 8528840906489041034}
+  - component: {fileID: 2172042262548239006}
   m_Layer: 0
   m_Name: Barrel
   m_TagString: Untagged
@@ -329,6 +330,18 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
   m_BlendShapeWeights: []
+--- !u!114 &2172042262548239006
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4399771948788904727}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 018b0ea5ba51c2d4fb4a5ffbb5d96425, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GunSkin
 --- !u!1 &4912874664371376476
 GameObject:
   m_ObjectHideFlags: 0

@@ -4,39 +4,56 @@ using UnityEngine.UI;
 using TMPro;
 
 // THE BOSS OF THE GAME
-// There is one MiniGameManager in Main.unity. It picks the mini-games, runs the timer,
-// and keeps track of score, lives and speed. You don't need to change this script to make
-// a mini-game, but reading it shows you what happens around yours.
+// There is one MiniGameManager in Main.unity. It plays the levels in order, runs the timer,
+// and keeps track of score, lives, speed and difficulty.
 //
 // One round goes like this:
 //   StartIntro()     -> shows the instruction word ("Dodge!")
 //   StartMiniGame()  -> spawns the mini-game prefab and starts the timer
 //   Win() or Lose()  -> called by the mini-game, or by the timer when time runs out
 //   EndMiniGame()    -> removes the mini-game and shows "Nice!" or "Miss!"
-//   ...and then back to StartIntro(), or on to GameOver() when there are no lives left.
+//   ...and then back to StartIntro(), or on to GameOver() when the game is over.
 public class MiniGameManager : MonoBehaviour
 {
-    // "static" means this variable belongs to the class itself, not to one object.
-    // That is why any script can write MiniGameManager.Instance.Win() without having to
-    // find the manager in the scene first. This trick is called a singleton.
     public static MiniGameManager Instance;
 
     [Header("Mini-games")]
-    // Every mini-game prefab that can be picked. Drag your prefab into this list in the Inspector.
+    // Level 1 at Element 0, level 2 at Element 1, and so on up to level 5 at Element 4
     public MiniGame[] miniGames;
 
     [Header("Rules")]
-    // How many times the player can miss before it's game over
     public int lives = 3;
-    // How long the instruction word and the "Nice!" / "Miss!" message stay on screen, in seconds
     public float introTime = 1.2f;
     public float resultTime = 0.8f;
-    // Every win makes the game this much faster (0.05 = 5% of normal speed), up to maxSpeed
     public float speedUpPerWin = 0.05f;
     public float maxSpeed = 2f;
+    // How many levels the game has. After the last one, the game ends.
+    public int totalLevels = 5;
+
+    [Header("Difficulty")]
+    // Each level, the time limit gets this much shorter (0.08 = 8% less per level)
+    public float durationShrinkPerRound = 0.08f;
+    // The time limit never goes below this fraction of the original (0.6 = 60%)
+    public float minDurationFactor = 0.6f;
+    // One picture per gun. The first gun is used in level 1, the second in level 2, and so on.
+    public Sprite[] gunSprites;
+
+    // Mini-games can read these. Round 1 is the first level.
+    public int Round { get; private set; }
+    // 1.0 in level 1, then +0.4 every level (1.0, 1.4, 1.8, 2.2, 2.6).
+    // Use it in your mini-games to scale enemy speed, spawn rate, and so on.
+    public float Difficulty { get { return 1f + (Round - 1) * 0.4f; } }
+    // The gun for this level
+    public Sprite CurrentGun
+    {
+        get
+        {
+            if (gunSprites == null || gunSprites.Length == 0) return null;
+            return gunSprites[(Round - 1) % gunSprites.Length];
+        }
+    }
 
     [Header("UI")]
-    // The texts and panels on the Canvas. They are connected in the Inspector.
     public TMP_Text scoreText;
     public TMP_Text livesText;
     public Image timerBar;
@@ -48,24 +65,19 @@ public class MiniGameManager : MonoBehaviour
     public GameObject gameOverPanel;
     public TMP_Text finalScoreText;
 
-    // The game is always in exactly one of these states. Update() checks which one it is and
-    // only runs the code for that state. This is called a state machine.
     enum State { Title, Intro, Playing, Result, GameOver }
     State state = State.Title;
 
-    // These are not public, so they stay hidden in the Inspector and other scripts can't change them
     int score;
     // 1 = normal speed, 2 = twice as fast
     float speed = 1f;
     // Counts down the seconds left in the current state (intro, playing or result)
     float timer;
-    // Which mini-game was played last. -1 means none yet, because list positions start at 0.
-    int lastIndex = -1;
-    // currentGame is the prefab (the original), currentInstance is the copy that is in the scene
+    // The time limit of the current mini-game, after it was made shorter
+    float currentDuration;
     MiniGame currentGame;
     GameObject currentInstance;
 
-    // Awake() runs before any Start(), so Instance is ready when other scripts need it
     void Awake()
     {
         Instance = this;
@@ -73,10 +85,7 @@ public class MiniGameManager : MonoBehaviour
 
     void Start()
     {
-        // timeScale is the speed of time in the whole game. Reset it, because it keeps its
-        // old value when the scene is loaded again.
         Time.timeScale = 1f;
-        // Show only the title screen
         titlePanel.SetActive(true);
         introPanel.SetActive(false);
         resultText.gameObject.SetActive(false);
@@ -89,7 +98,6 @@ public class MiniGameManager : MonoBehaviour
     {
         if (state == State.Title)
         {
-            // Title screen: wait for Space
             if (Input.GetKeyDown(KeyCode.Space))
             {
                 StartIntro();
@@ -97,8 +105,6 @@ public class MiniGameManager : MonoBehaviour
         }
         else if (state == State.Intro)
         {
-            // Time.deltaTime is the time since the last frame, so taking it away every
-            // frame makes a countdown in seconds
             timer -= Time.deltaTime;
             if (timer <= 0f)
             {
@@ -108,12 +114,9 @@ public class MiniGameManager : MonoBehaviour
         else if (state == State.Playing)
         {
             timer -= Time.deltaTime;
-            // fillAmount goes from 1 (full) to 0 (empty), so divide the time left by the total time
-            timerBar.fillAmount = timer / currentGame.duration;
+            timerBar.fillAmount = timer / currentDuration;
             if (timer <= 0f)
             {
-                // Time is up and the mini-game called neither Win() nor Lose(),
-                // so its winOnTimeout setting decides
                 if (currentGame.winOnTimeout)
                 {
                     Win();
@@ -126,13 +129,17 @@ public class MiniGameManager : MonoBehaviour
         }
         else if (state == State.Result)
         {
-            // Show "Nice!" or "Miss!" for a moment, then go on
             timer -= Time.deltaTime;
             if (timer <= 0f)
             {
                 if (lives <= 0)
                 {
-                    GameOver();
+                    GameOver(false);
+                }
+                else if (Round >= totalLevels)
+                {
+                    // That was the last level and the player still has lives: they finished the game
+                    GameOver(true);
                 }
                 else
                 {
@@ -144,7 +151,6 @@ public class MiniGameManager : MonoBehaviour
         {
             if (Input.GetKeyDown(KeyCode.R))
             {
-                // Load this same scene again, which resets everything to how it started
                 SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
             }
         }
@@ -153,18 +159,13 @@ public class MiniGameManager : MonoBehaviour
     // Mini-games call this when the player wins
     public void Win()
     {
-        // Only count it while a mini-game is being played. Without this check, a game that
-        // calls Win() twice would give 2 points. Lose() has the same check.
         if (state != State.Playing)
         {
             return;
         }
 
         score++;
-        // Mathf.Min picks the smaller number, so speed never goes over maxSpeed
         speed = Mathf.Min(speed + speedUpPerWin, maxSpeed);
-        // This speeds up everything that uses Time.deltaTime or physics, in every mini-game.
-        // It's why your game gets harder by itself, as long as you move things with Time.deltaTime.
         Time.timeScale = speed;
         EndMiniGame("Nice!");
     }
@@ -181,26 +182,17 @@ public class MiniGameManager : MonoBehaviour
         EndMiniGame("Miss!");
     }
 
-    // Pick the next mini-game and show its instruction word
+    // Show the next level's instruction word
     void StartIntro()
     {
-        // Pick a random mini-game, but not the same one twice in a row.
-        // If we get the same one again, keep rolling until it's different. With only one game
-        // in the list that would never end, so the loop is skipped when Length is 1.
-        // With whole numbers, Random.Range never returns the second number. So for a list of 3
-        // it gives 0, 1 or 2, which are exactly the positions in the list.
-        int index = Random.Range(0, miniGames.Length);
-        while (miniGames.Length > 1 && index == lastIndex)
-        {
-            index = Random.Range(0, miniGames.Length);
-        }
-        lastIndex = index;
+        // Round starts at 0, so the first level is list position 0, the second is 1, and so on
+        int index = Round;
+        Round++;
         currentGame = miniGames[index];
 
         titlePanel.SetActive(false);
         resultText.gameObject.SetActive(false);
         introPanel.SetActive(true);
-        // These come from the MiniGame component on the prefab
         instructionText.text = currentGame.instruction;
         inputText.text = InputLabel(currentGame.input);
         timerBar.fillAmount = 1f;
@@ -213,18 +205,17 @@ public class MiniGameManager : MonoBehaviour
     void StartMiniGame()
     {
         introPanel.SetActive(false);
-        // Instantiate makes a copy of the prefab. The copy is new every time,
-        // so every mini-game starts fresh and its Start() functions run again.
+        // Shorter time every level, but never below minDurationFactor
+        float factor = Mathf.Max(minDurationFactor, 1f - (Round - 1) * durationShrinkPerRound);
+        currentDuration = currentGame.duration * factor;
         currentInstance = Instantiate(currentGame.gameObject);
-        timer = currentGame.duration;
+        timer = currentDuration;
         state = State.Playing;
     }
 
     // Remove the mini-game and show the result
     void EndMiniGame(string message)
     {
-        // Destroying an object also destroys its children. That is why everything your game
-        // spawns must be a child of your prefab: if not, it stays behind in the next game.
         Destroy(currentInstance);
         resultText.text = message;
         resultText.gameObject.SetActive(true);
@@ -234,17 +225,23 @@ public class MiniGameManager : MonoBehaviour
         state = State.Result;
     }
 
-    // No lives left: show the final score
-    void GameOver()
+    // The game is over: either no lives left, or all levels were finished
+    void GameOver(bool finishedAllLevels)
     {
         state = State.GameOver;
         Time.timeScale = 1f;
         resultText.gameObject.SetActive(false);
         gameOverPanel.SetActive(true);
-        finalScoreText.text = "Score: " + score;
+        if (finishedAllLevels)
+        {
+            finalScoreText.text = "You beat all " + totalLevels + " levels!\nScore: " + score;
+        }
+        else
+        {
+            finalScoreText.text = "Score: " + score;
+        }
     }
 
-    // Turn the input setting into the text shown on screen
     string InputLabel(InputType input)
     {
         if (input == InputType.Keyboard)
@@ -255,11 +252,9 @@ public class MiniGameManager : MonoBehaviour
         {
             return "MOUSE";
         }
-        // Not Keyboard and not Mouse, so it must be Both
         return "KEYBOARD + MOUSE";
     }
 
-    // HUD = heads-up display, the score and lives in the corners of the screen
     void UpdateHUD()
     {
         scoreText.text = "Score: " + score;
